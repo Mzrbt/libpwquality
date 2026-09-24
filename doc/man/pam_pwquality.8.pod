@@ -82,6 +82,11 @@ module arguments override the settings in the configuration file.
 
 =over 4
 
+=item B<conf=>I</path/to/pwquality.conf>
+
+Path to the configuration file to use instead of the default
+F</etc/security/pwquality.conf>.
+
 =item B<debug>
 
 This option makes the module write information to L<syslog(3)>
@@ -253,6 +258,13 @@ This option is off by default.
 This argument is used to I<force> the module to not prompt the user for
 a new password but use the one provided by the previously stacked
 B<password> module.
+
+=item B<allowclasses=>I<< "ludo" >>
+
+The list of letters that represent allowed character classes that
+are allowed in a password (digits, uppercase, lowercase, others).
+"d" is for digits, "u" is for uppercase letters, "l" is for
+lowercase letters, "o" is for other characters.
 
 =back
 

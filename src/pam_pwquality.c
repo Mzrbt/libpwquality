@@ -57,13 +57,22 @@ _pam_parse (pam_handle_t *pamh, struct module_options *opt,
         pwquality_settings_t *pwq;
         void *auxerror;
         char buf[PWQ_MAX_ERROR_MESSAGE_LEN];
+        const char *cfgfile = NULL;
+        int i;
 
         pwq = pwquality_default_settings();
         if (pwq == NULL)
                 return -1;
 
+        /* scan arguments for conf= first so we load the right config file */
+        for (i = 0; i < argc; i++) {
+                if (!strncmp(argv[i], "conf=", 5)) {
+                        cfgfile = argv[i] + 5;
+                }
+        }
+
         /* just log error here */
-        if ((rv=pwquality_read_config(pwq, NULL, &auxerror)) != 0)
+        if ((rv=pwquality_read_config(pwq, cfgfile, &auxerror)) != 0)
                 pam_syslog(pamh, LOG_ERR,
                         "Reading pwquality configuration file failed: %s",
                         pwquality_strerror(buf, sizeof(buf), rv, auxerror));
@@ -72,7 +81,9 @@ _pam_parse (pam_handle_t *pamh, struct module_options *opt,
         for (ctrl = 0; argc-- > 0; ++argv) {
                 if (!strcmp(*argv, "debug"))
                         ctrl |= PAM_DEBUG_ARG;
-                else if (!strncmp(*argv, "type=", 5))
+                else if (!strncmp(*argv, "conf=", 5)) {
+                        /* already handled above */;
+                } else if (!strncmp(*argv, "type=", 5))
                         pam_set_item (pamh, PAM_AUTHTOK_TYPE, *argv+5);
                 else if (!strncmp(*argv, "difignore=", 10)) {
                         /* ignored for compatibility with pam_cracklib */
@@ -87,7 +98,7 @@ _pam_parse (pam_handle_t *pamh, struct module_options *opt,
                 } else if (!strncmp(*argv, "try_first_pass", 14)) {
                         /* for pam_get_authtok, ignore */;
                 } else if (pwquality_set_option(pwq, *argv)) {
-                        pam_syslog(pamh, LOG_ERR, 
+                        pam_syslog(pamh, LOG_ERR,
                                 "pam_parse: unknown or broken option; %s", *argv);
                 }
          }
@@ -212,7 +223,7 @@ pam_sm_chauthtok(pam_handle_t *pamh, int flags,
                         if (retval != PAM_SUCCESS || newtoken == NULL) {
                                 if (retval == PAM_AUTHTOK_ERR || newtoken == NULL)
                                         pam_syslog(pamh, LOG_INFO, "user aborted password change");
-                                else 
+                                else
                                         pam_syslog(pamh, LOG_ERR, "pam_get_authtok_noverify returned error: %s",
                                                pam_strerror(pamh, retval));
                                 pwquality_free_settings(options.pwq);
@@ -262,7 +273,7 @@ pam_sm_chauthtok(pam_handle_t *pamh, int flags,
                                         continue;
                                 if (retval == PAM_AUTHTOK_ERR || newtoken == NULL)
                                         pam_syslog(pamh, LOG_INFO, "user aborted password change");
-                                else 
+                                else
                                         pam_syslog(pamh, LOG_ERR, "pam_get_authtok_verify returned error: %s",
                                                pam_strerror(pamh, retval));
                                 pwquality_free_settings(options.pwq);

@@ -49,7 +49,7 @@ palindrome(const char *new)
  * the other
  */
 
-static int 
+static int
 distdifferent(const char *old, const char *new,
               size_t i, size_t j)
 {
@@ -202,6 +202,7 @@ simple(pwquality_settings_t *pwq, const char *new, void **auxerror)
         int others = 0;
         int size;
         int i;
+        const char *allow_classes;
         enum { NONE, DIGIT, UCASE, LCASE, OTHER } prevclass = NONE;
         int sameclass = 0;
 
@@ -243,6 +244,35 @@ simple(pwquality_settings_t *pwq, const char *new, void **auxerror)
                                 *auxerror = (void *)(long)pwq->max_class_repeat;
                         return PWQ_ERROR_MAX_CLASS_REPEAT;
                 }
+        }
+        pwquality_get_str_value(pwq, PWQ_SETTING_ALLOW_CLASSES, &allow_classes);
+        if (digits > 0) {
+            if (strpbrk(allow_classes, "d") == NULL) {
+                if (auxerror)
+                    *auxerror = strdup("digits");
+                return PWQ_ERROR_DISALLOWED_CLASS;
+            }
+        }
+        if (uppers > 0) {
+            if (strpbrk(allow_classes, "u") == NULL) {
+                if (auxerror)
+                    *auxerror = strdup("uppercase");
+                return PWQ_ERROR_DISALLOWED_CLASS;
+            }
+        }
+        if (lowers > 0) {
+            if (strpbrk(allow_classes, "l") == NULL) {
+                if (auxerror)
+                    *auxerror = strdup("lowercase");
+                return PWQ_ERROR_DISALLOWED_CLASS;
+            }
+        }
+        if (others > 0) {
+            if (strpbrk(allow_classes, "o") == NULL) {
+                if (auxerror)
+                    *auxerror = strdup("other");
+                return PWQ_ERROR_DISALLOWED_CLASS;
+            }
         }
 
         if ((pwq->dig_credit >= 0) && (digits > pwq->dig_credit))
